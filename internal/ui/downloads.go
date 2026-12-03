@@ -141,7 +141,7 @@ func (m *Model) requestDownload(items []ytdlp.Item) tea.Cmd {
 	}
 	if added == 0 {
 		if len(items) == 1 {
-			m.status = "already downloaded or queued: " + items[0].Title
+			m.status = "already downloaded or queued: " + plainTitle(items[0].Title)
 		} else {
 			m.status = "nothing new to download"
 		}
@@ -178,7 +178,7 @@ func (m *Model) onDownloadDone(msg dlDoneMsg) tea.Cmd {
 		return nil
 	case msg.err != nil:
 		delete(m.dl.batch, msg.item.ID)
-		m.status = fmt.Sprintf("download failed: %s: %v", msg.item.Title, msg.err)
+		m.status = fmt.Sprintf("download failed: %s: %v", plainTitle(msg.item.Title), msg.err)
 		return tea.Batch(m.refreshList(), m.startNextDownload())
 	}
 
@@ -196,9 +196,9 @@ func (m *Model) onDownloadDone(msg dlDoneMsg) tea.Cmd {
 		skipped := len(m.dl.queue)
 		m.dl.queue = nil
 		m.finishBatch()
-		m.status = fmt.Sprintf("download cap reached (%s): kept %q, skipped %d more", fmtBytes(m.dl.opts.MaxBytes), msg.item.Title, skipped)
+		m.status = fmt.Sprintf("download cap reached (%s): kept %q, skipped %d more", fmtBytes(m.dl.opts.MaxBytes), plainTitle(msg.item.Title), skipped)
 	case len(m.dl.queue) == 0:
-		m.status = m.summary(msg.item.Title, freed)
+		m.status = m.summary(plainTitle(msg.item.Title), freed)
 		m.finishBatch()
 	default:
 		m.status = fmt.Sprintf("downloaded %d of %d", m.dl.done, m.dl.total)
@@ -260,7 +260,7 @@ func (m Model) downloadStatus() string {
 	if m.dl.active == nil {
 		return ""
 	}
-	s := fmt.Sprintf("⇩ %.0f%% %s", m.dl.prog.get(), m.dl.active.Title)
+	s := fmt.Sprintf("⇩ %.0f%% %s", m.dl.prog.get(), plainTitle(m.dl.active.Title))
 	if n := len(m.dl.queue); n > 0 {
 		s += fmt.Sprintf(" (+%d)", n)
 	}

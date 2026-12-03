@@ -7,7 +7,11 @@ Timings are from the author's own machine and connection, so yours will vary.
 
 ## v0.7.1 - 2026-11-16
 
-Subscriptions without Shorts.
+Subscriptions without Shorts, and titles in plain ASCII.
+
+### Changed
+
+- **Titles are shown as ASCII only.** Emoji and other symbols are removed from video and playlist titles on screen, and accented letters lose their accents. A title with no ASCII in it at all shows as "(non-ASCII title)". Saved details and exports keep the original.
 
 ### Removed
 

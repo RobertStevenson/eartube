@@ -106,6 +106,11 @@ line of the screen shows just the few keys you need most.
 | `c`       | Settings: see every setting and where it came from; `e` edits the config file |
 | `q`       | Quit (saves position and queue)                     |
 
+Video and playlist titles are shown in plain ASCII: emoji and other symbols are
+removed, accented letters lose their accents, and a title with nothing left
+shows as "(non-ASCII title)". Filtering a list matches what is shown. Saved
+details and exports keep titles as YouTube gave them.
+
 Lists also support Bubble Tea's usual navigation (arrows, `j`/`k`,
 page up/down).
 

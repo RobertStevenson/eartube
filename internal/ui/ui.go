@@ -24,15 +24,16 @@ type entry struct {
 	savedN     int         // a playlist's saved videos, copied in by Model.decorate
 }
 
-func (e entry) FilterValue() string { return e.it.Title }
+func (e entry) FilterValue() string { return plainTitle(e.it.Title) }
 func (e entry) Title() string {
+	title := plainTitle(e.it.Title)
 	if e.it.Unavailable {
-		return "⊘ " + e.it.Title
+		return "⊘ " + title
 	}
 	if e.tr.Played {
-		return "✓ " + e.it.Title
+		return "✓ " + title
 	}
-	return e.it.Title
+	return title
 }
 func (e entry) Description() string {
 	if e.isPlaylist {
@@ -226,7 +227,7 @@ func (m Model) fetchPlaylist(e entry) tea.Cmd {
 		defer cancel()
 		items, err := m.yt.Playlist(ctx, e.it.URL)
 		pl := e.it
-		return loadedMsg{items: items, playlist: &pl, title: e.it.Title, err: err}
+		return loadedMsg{items: items, playlist: &pl, title: plainTitle(e.it.Title), err: err}
 	}
 }
 
@@ -462,10 +463,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if e, ok := m.list.SelectedItem().(entry); ok && !e.isPlaylist {
 				if m.hasDownload(e.it.ID) {
 					m.removeDownload(e.it.ID)
-					m.status = "removed download: " + e.it.Title
+					m.status = "removed download: " + plainTitle(e.it.Title)
 					return m, m.refreshList()
 				}
-				m.status = "not downloaded: " + e.it.Title
+				m.status = "not downloaded: " + plainTitle(e.it.Title)
 			}
 			return m, nil
 		case "m":
@@ -538,7 +539,7 @@ func (m *Model) playAt(i int) {
 		start = tr.Pos - 2 // back up a couple of seconds for context
 	}
 	m.loadTrack(it, start)
-	m.status = "playing: " + it.Title
+	m.status = "playing: " + plainTitle(it.Title)
 }
 
 // loadTrack starts it, preferring a downloaded file, then a pre-resolved
@@ -710,7 +711,7 @@ func (m *Model) previous() tea.Cmd {
 			m.state[cur.ID] = tr
 		}
 		m.restored = false
-		m.status = "restarted: " + cur.Title
+		m.status = "restarted: " + plainTitle(cur.Title)
 	} else {
 		m.saveProgress()
 		m.playAt(m.qpos - 1)
@@ -794,7 +795,7 @@ func (m Model) View() string {
 		}
 		np = fmt.Sprintf("%s %s / %s  %.2fx", icon, fmtDur(st.Pos), fmtDur(st.Duration), st.Speed)
 		if m.qpos >= 0 && m.qpos < len(m.queue) {
-			np += "  " + m.queue[m.qpos].Title
+			np += "  " + plainTitle(m.queue[m.qpos].Title)
 			if left := len(m.queue) - m.qpos - 1; left > 0 {
 				np += fmt.Sprintf("  (+%d queued)", left)
 			}

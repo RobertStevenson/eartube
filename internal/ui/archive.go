@@ -280,12 +280,12 @@ func (m *Model) toggleSaving() tea.Cmd {
 	}
 	if len(only) == 0 {
 		m.stopSaving(pl)
-		m.status = "stopped saving " + pl.Title
+		m.status = "stopped saving " + plainTitle(pl.Title)
 		return m.refreshList()
 	}
 	m.arch.forget = &pl
 	m.arch.forgetQ = fmt.Sprintf("stop saving %s: also delete the %d video(s) saved only from it? "+
-		"y delete (a copy is kept) · n keep them · esc cancel", pl.Title, len(only))
+		"y delete (a copy is kept) · n keep them · esc cancel", plainTitle(pl.Title), len(only))
 	return nil
 }
 
@@ -318,11 +318,11 @@ func (m *Model) forgetKey(key string) (handled bool, cmd tea.Cmd) {
 	case "n":
 		m.arch.forget = nil
 		m.stopSaving(*pl)
-		m.status = "stopped saving " + pl.Title + "; what was saved from it is kept"
+		m.status = "stopped saving " + plainTitle(pl.Title) + "; what was saved from it is kept"
 		return true, m.refreshList()
 	case "esc":
 		m.arch.forget = nil
-		m.status = "still saving " + pl.Title
+		m.status = "still saving " + plainTitle(pl.Title)
 		return true, nil
 	case "ctrl+c", "q", " ", "left", "right", "[", "]", "b":
 		return false, nil
@@ -362,7 +362,7 @@ func (m *Model) forgetPlaylist(pl store.SavedPlaylist) {
 	if !m.arch.sweeping {
 		m.arch.read = 0 // no "saved every video" report for what was just deleted
 	}
-	m.status = fmt.Sprintf("stopped saving %s and deleted %d video(s); a copy is in %s", pl.Title, n, folder)
+	m.status = fmt.Sprintf("stopped saving %s and deleted %d video(s); a copy is in %s", plainTitle(pl.Title), n, folder)
 }
 
 // playlistMarks is which playlists are saved and how many saved videos each
@@ -502,7 +502,7 @@ func (m Model) infoLines() []string {
 	}
 	var lines []string
 	add := func(s string) { lines = append(lines, s) }
-	add(bold.Render(title))
+	add(bold.Render(plainTitle(title)))
 	switch {
 	case it.Unavailable && !m.info.saved || it.Unavailable && v.Title == "":
 		add("")
@@ -511,7 +511,7 @@ func (m Model) infoLines() []string {
 		add("")
 		add("Link: " + archive.URL(it.ID))
 		if len(v.Playlists) > 0 {
-			add("Playlists: " + strings.Join(v.Playlists, ", "))
+			add("Playlists: " + plainTitles(v.Playlists))
 		}
 		return m.wrap(lines)
 	case !m.info.saved:
@@ -528,6 +528,9 @@ func (m Model) infoLines() []string {
 	}
 	add("")
 	for _, l := range archive.Lines(v) {
+		if l[0] == "Playlists" {
+			l[1] = plainTitles(v.Playlists)
+		}
 		lines = append(lines, m.labelled(l[0], l[1])...)
 	}
 	if m.arch.pending[it.ID] {
