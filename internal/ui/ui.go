@@ -170,6 +170,7 @@ func New(p Player, db *store.Store, src Source, opts Options) Model {
 	l := list.New(nil, list.NewDefaultDelegate(), 0, 0)
 	l.Title = homeTitle
 	l.SetShowHelp(false)
+	l.SetShowStatusBar(false)
 	in := textinput.New()
 	in.Prompt = "search: "
 	m := Model{yt: src, pl: p, db: db, list: l, input: in, qpos: -1,
@@ -231,6 +232,8 @@ func (m Model) fetchPlaylist(e entry) tea.Cmd {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	nm, cmd := m.update(msg)
 	mm := nm.(Model)
+	// A count of the four home rows is only noise.
+	mm.list.SetShowStatusBar(mm.list.Title != homeTitle)
 	if la := mm.lookahead(); la != nil {
 		cmd = tea.Batch(cmd, la)
 	}
@@ -803,7 +806,7 @@ func (m Model) View() string {
 }
 
 func (m Model) helpText() string {
-	help := "enter open · space pause · esc back · / search · o downloaded · c settings · ? keys · q quit"
+	help := "enter open · space pause · esc back · / search · c settings · ? keys · q quit"
 	if m.opts.Downloads {
 		help = "d download · " + help
 	}

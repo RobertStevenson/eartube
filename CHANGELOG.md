@@ -7,7 +7,7 @@ Timings are from the author's own machine and connection, so yours will vary.
 
 ## v0.8.0 - 2026-12-07
 
-A simpler screen for listening: a short home menu, a player panel, and media keys.
+A simpler screen for listening: a short home menu, and a player panel.
 
 ### Changed
 
