@@ -21,6 +21,7 @@ type entry struct {
 	menu       string      // a home screen row that is not a playlist
 	tr         store.Track // listening state, copied in by Model.decorate
 	dl         bool        // downloaded for offline playback
+	playing    bool        // being listened to; set only while drawing the row
 	saving     bool        // a playlist whose video details are saved (s)
 	savedN     int         // a playlist's saved videos, copied in by Model.decorate
 }
@@ -32,7 +33,10 @@ func (e entry) Title() string {
 		return "⊘ " + title
 	}
 	if e.tr.Played {
-		return "✓ " + title
+		title = "✓ " + title
+	}
+	if e.playing {
+		title = "> " + title
 	}
 	return title
 }
@@ -234,6 +238,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	mm := nm.(Model)
 	// A count of the four home rows is only noise.
 	mm.list.SetShowStatusBar(mm.list.Title != homeTitle)
+	mm.markPlaying()
 	if la := mm.lookahead(); la != nil {
 		cmd = tea.Batch(cmd, la)
 	}

@@ -64,7 +64,8 @@ playlists** (Liked videos is last in that one). `enter` opens a row or plays a
 video, `esc` goes back, and `/` searches. YouTube lists Saved Shorts with titles
 only, so they show no channel or length.
 
-The panel at the bottom shows what is playing. While a video starts it says what
+The video you are listening to is marked `>` in lists. The panel at the bottom
+shows what is playing. While a video starts it says what
 it is waiting for and for how long; YouTube gives no percentage for that part,
 so one appears only while audio is buffering.
 
