@@ -1,13 +1,18 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 )
 
-func TestPlaylistsShownOnStart(t *testing.T) {
+func TestHomeScreenOnStart(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Your playlists")
-	a.waitFor("Podcasts")
+	for _, row := range []string{"Subscriptions", "Watch Later", "Saved Shorts", "Other playlists"} {
+		a.waitFor(row)
+	}
+	if strings.Contains(a.screen(), "Podcasts") {
+		t.Fatalf("only the main sources belong on the home screen:\n%s", a.screen())
+	}
 	a.quit()
 }
 
@@ -26,7 +31,7 @@ func TestEnterPlaysAndQueuesRestOfList(t *testing.T) {
 
 func TestSearchPlaysResult(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("golang")
 	a.press("enter")
@@ -41,12 +46,12 @@ func TestSearchPlaysResult(t *testing.T) {
 
 func TestSearchEscapeCancels(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("nope")
 	a.press("esc")
 	a.press("p") // a normal key works again, so input is no longer focused
-	a.waitFor("Your playlists")
+	a.waitFor("Other playlists")
 	a.quit()
 	if len(a.pl.loaded()) != 0 {
 		t.Fatal("nothing should have played")
@@ -57,13 +62,14 @@ func TestSourceErrorIsShown(t *testing.T) {
 	src := defaultSource()
 	src.err = errBoom
 	a := start(t, src, nil)
+	a.press("p")
 	a.waitFor("boom")
 	a.quit()
 }
 
 func TestPlayerControls(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press(" ", "left", "right", "[", "]")
 	a.eventually("controls forwarded", func() bool {
 		a.pl.mu.Lock()

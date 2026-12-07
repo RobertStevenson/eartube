@@ -63,8 +63,8 @@ func TestLaunchHintSaysSettingsAreMissing(t *testing.T) {
 
 func TestNoHintWhenNothingIsMissing(t *testing.T) {
 	a := startWith(t, defaultSource(), nil, offerOptions(t, &fakeConfigFile{}))
-	a.waitFor("Podcasts")
-	a.waitFor("1 items")
+	a.playlists()
+	a.waitFor("1 playlists")
 	if strings.Contains(a.screen(), "newer setting") {
 		t.Fatalf("hinted although nothing is missing:\n%s", a.screen())
 	}
@@ -74,7 +74,7 @@ func TestNoHintWhenNothingIsMissing(t *testing.T) {
 func TestSettingsViewListsWhatIsMissing(t *testing.T) {
 	cf := &fakeConfigFile{missing: []string{"download_dir", "delete_played"}}
 	a := startWith(t, defaultSource(), nil, offerOptions(t, cf))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Not in your config file yet: download_dir, delete_played")
 	a.waitFor("u  add them as commented examples")
@@ -85,7 +85,7 @@ func TestSettingsViewListsWhatIsMissing(t *testing.T) {
 func TestUAddsThemAndTheOfferGoesAway(t *testing.T) {
 	cf := &fakeConfigFile{missing: []string{"download_dir", "delete_played"}}
 	a := startWith(t, defaultSource(), nil, offerOptions(t, cf))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Not in your config file yet")
 	a.press("u")
@@ -106,7 +106,7 @@ func TestUAddsThemAndTheOfferGoesAway(t *testing.T) {
 func TestAFailedAddIsReportedAndTheOfferStays(t *testing.T) {
 	cf := &fakeConfigFile{missing: []string{"download_dir"}, addErr: errors.New("permission denied")}
 	a := startWith(t, defaultSource(), nil, offerOptions(t, cf))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "u")
 	a.waitFor("could not update the config file: permission denied")
 	a.waitFor("Not in your config file yet: download_dir")
@@ -117,7 +117,7 @@ func TestIStopsOfferingAndRemembersAcrossRestarts(t *testing.T) {
 	db := newDB(t)
 	cf := &fakeConfigFile{missing: []string{"download_dir", "delete_played"}}
 	a := startWith(t, defaultSource(), db, offerOptions(t, cf))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Not in your config file yet")
 	a.press("i")
@@ -129,7 +129,8 @@ func TestIStopsOfferingAndRemembersAcrossRestarts(t *testing.T) {
 	a.quit()
 
 	b := startWith(t, defaultSource(), db, offerOptions(t, cf)) // same database, fresh launch
-	b.waitFor("1 items")
+	b.press("p")
+	b.waitFor("1 playlists")
 	if strings.Contains(b.screen(), "newer setting") {
 		t.Fatalf("hinted again after being told not to:\n%s", b.screen())
 	}
@@ -145,7 +146,7 @@ func TestDismissingOnlyCoversTheSettingsThatWereOffered(t *testing.T) {
 	db := newDB(t)
 	cf := &fakeConfigFile{missing: []string{"download_dir"}}
 	a := startWith(t, defaultSource(), db, offerOptions(t, cf))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Not in your config file yet: download_dir")
 	a.press("i")
@@ -172,7 +173,7 @@ func TestOpeningSettingsClearsTheLaunchHint(t *testing.T) {
 	a.waitFor("Config file")
 	a.press("esc")
 	a.press("p") // reload the list: the status line is rewritten
-	a.waitFor("1 items")
+	a.waitFor("1 playlists")
 	if strings.Contains(a.screen(), "newer setting") {
 		t.Fatalf("the hint keeps nagging after settings was opened:\n%s", a.screen())
 	}
@@ -185,7 +186,7 @@ func TestAnEditorSessionRefreshesTheOffer(t *testing.T) {
 	o, _ := settingsOptions(t, ed, func() error { return nil })
 	o.Settings.Missing, o.Settings.AddMissing = cf.Missing, cf.AddMissing
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Not in your config file yet: download_dir")
 	a.press("e")
@@ -196,7 +197,7 @@ func TestAnEditorSessionRefreshesTheOffer(t *testing.T) {
 func TestUAndIDoNothingWithoutAnOffer(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil) // no Missing/AddMissing hooks at all
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Config file")
 	a.press("u", "i")

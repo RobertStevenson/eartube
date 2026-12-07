@@ -117,7 +117,7 @@ func TestNothingIsResumed(t *testing.T) {
 	a.quit()
 
 	b := start(t, defaultSource(), db)
-	b.waitFor("Podcasts")
+	b.playlists()
 	b.press("b")
 	b.waitFor("nothing to go back to")
 	if ld := b.pl.loaded(); len(ld) != 0 {

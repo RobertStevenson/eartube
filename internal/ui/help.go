@@ -41,7 +41,8 @@ var keyGroups = []keyGroup{
 	}},
 	{title: "Finding things", docs: []keyDoc{
 		{[]string{"/"}, "/", "search YouTube (enter runs it, esc cancels)"},
-		{[]string{"p"}, "p", "your playlists, including Watch Later and Liked"},
+		{[]string{"p"}, "p", "your other playlists (read again each time)"},
+		{[]string{"esc", "backspace"}, "esc", "go back: to the other playlists, or the home screen"},
 		{[]string{"f"}, "f", "new from your subscriptions (refreshed each time)"},
 		{[]string{"r"}, "r", "(in subscriptions) refresh"},
 		{[]string{"o"}, "o", "downloaded videos (works with no network)"},
@@ -69,7 +70,7 @@ var keyGroups = []keyGroup{
 		{[]string{"u"}, "u", "(in settings) add missing settings to the file, as comments"},
 		{[]string{"i"}, "i", "(in settings) stop offering to add missing settings"},
 		{[]string{"?"}, "?", "this help"},
-		{[]string{"esc"}, "esc", "close settings, help or details; cancel a search or question"},
+		{[]string{"esc"}, "esc", "(in settings, help, details, a search or question) close"},
 	}},
 	{title: "General", docs: []keyDoc{
 		{[]string{"q", "ctrl+c"}, "q", "quit"},

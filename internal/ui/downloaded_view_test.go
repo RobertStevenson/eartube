@@ -23,7 +23,7 @@ func library(t *testing.T, f *fakeDownloader) *store.Store {
 func TestDownloadedViewListsMostRecentlyPlayedFirst(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 3 videos")
 	s := a.screen()
@@ -37,7 +37,7 @@ func TestDownloadedViewListsMostRecentlyPlayedFirst(t *testing.T) {
 func TestDownloadedViewShowsDetailsAndTotalSize(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 3 videos · 6000 B") // 1000 + 2000 + 3000 bytes
 	a.waitFor("Mid Channel · 1:02:05")
@@ -50,6 +50,7 @@ func TestDownloadedViewWorksWithoutANetwork(t *testing.T) {
 	src := defaultSource()
 	src.err = errBoom // YouTube is unreachable: nothing else will load
 	a := startWith(t, src, library(t, f), dlOptions(f))
+	a.press("p")
 	a.waitFor("offline? press o for your downloaded videos")
 	a.press("o")
 	a.waitFor("Newest Talk")
@@ -66,6 +67,7 @@ func TestOfflineHintIsNotShownWithoutDownloads(t *testing.T) {
 	src := defaultSource()
 	src.err = errBoom
 	a := start(t, src, nil)
+	a.press("p")
 	a.waitFor("boom")
 	if s := a.screen(); strings.Contains(s, "offline?") {
 		t.Fatalf("offered downloads that do not exist:\n%s", s)
@@ -75,7 +77,7 @@ func TestOfflineHintIsNotShownWithoutDownloads(t *testing.T) {
 
 func TestDownloadedViewWhenEmpty(t *testing.T) {
 	on := startWith(t, defaultSource(), nil, dlOptions(newFakeDownloader(t)))
-	on.waitFor("Podcasts")
+	on.playlists()
 	on.press("o")
 	on.waitFor("no downloads yet: press d on a video")
 	if strings.Contains(on.screen(), "after setting downloads") {
@@ -84,7 +86,7 @@ func TestDownloadedViewWhenEmpty(t *testing.T) {
 	on.quit()
 
 	off := start(t, defaultSource(), nil)
-	off.waitFor("Podcasts")
+	off.playlists()
 	off.press("o")
 	off.waitFor("after setting downloads = true")
 	off.quit()
@@ -93,7 +95,7 @@ func TestDownloadedViewWhenEmpty(t *testing.T) {
 func TestDownloadedViewStillWorksWhenDownloadsAreTurnedOff(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := start(t, defaultSource(), library(t, f)) // zero Options: feature off
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 3 videos")
 	a.quit()
@@ -102,7 +104,7 @@ func TestDownloadedViewStillWorksWhenDownloadsAreTurnedOff(t *testing.T) {
 func TestEnterInTheDownloadedViewQueuesTheRest(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Newest Talk")
 	a.press("down", "enter") // Middle Talk, with Oldest Talk still to come
@@ -116,7 +118,7 @@ func TestRemovingFromTheDownloadedViewDropsItAtOnce(t *testing.T) {
 	db := library(t, f)
 	path := db2path(t, db, "x3")
 	a := startWith(t, defaultSource(), db, dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Newest Talk")
 	a.press("X")              // the cursor is on the newest
@@ -142,7 +144,7 @@ func TestPlayedDownloadsLeaveTheViewWhenDeletePlayedIsOn(t *testing.T) {
 	o := dlOptions(f)
 	o.DeletePlayed = true
 	a := startWith(t, defaultSource(), library(t, f), o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Newest Talk")
 	a.press("enter")
@@ -156,7 +158,7 @@ func TestPlayedDownloadsLeaveTheViewWhenDeletePlayedIsOn(t *testing.T) {
 func TestViewKeepsTheCursorOnTheSameRowAfterARemoval(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Newest Talk")
 	a.press("down", "X") // remove Middle Talk; the cursor should land on Oldest Talk
@@ -169,7 +171,7 @@ func TestViewKeepsTheCursorOnTheSameRowAfterARemoval(t *testing.T) {
 func TestLeavingTheDownloadedView(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 3 videos")
 	a.press("/")
@@ -192,7 +194,7 @@ func TestLeavingTheDownloadedView(t *testing.T) {
 func TestQueueViewRoundTripKeepsTheDownloadedView(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 3 videos")
 	a.press("tab")
@@ -223,7 +225,7 @@ func TestOldDownloadsLearnTheirTitlesWhenNextSeen(t *testing.T) {
 	f := newFakeDownloader(t)
 	f.addExisting(t, db, "a", 100, time.Now()) // like a v0.4.0 download: no metadata
 	a := startWith(t, defaultSource(), db, dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("o")
 	a.waitFor("Downloaded · 1 video")
 	a.waitFor("a ") // untitled: shown by id for now

@@ -348,9 +348,10 @@ func (m *Model) openDownloads() tea.Cmd {
 		}
 		return nil
 	}
+	m.stopLoading()
 	m.showQueue = false
 	m.showDownloads = true
-	m.inSubs = false
+	m.inSubs, m.inOthers, m.fromOthers, m.openedID = false, false, "", ""
 	m.status = fmt.Sprintf("%d downloaded: enter plays, X deletes, o refreshes", len(m.dl.files))
 	return m.rebuildDownloads(0)
 }

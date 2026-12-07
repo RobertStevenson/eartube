@@ -58,9 +58,11 @@ eartube --browser firefox       # also load your playlists
 ```
 
 To see your own playlists, eartube needs a browser that is signed in to
-YouTube; see [Configuration](#configuration) to make that permanent. Press `/`
-to search, `p` for your playlists, `f` for what is new from your subscriptions,
-and `enter` to play.
+YouTube; see [Configuration](#configuration) to make that permanent. eartube opens on a home
+screen with **Subscriptions**, **Watch Later**, **Saved Shorts** and **Other
+playlists** (Liked videos is last in that one). `enter` opens a row or plays a
+video, `esc` goes back, and `/` searches. YouTube lists Saved Shorts with titles
+only, so they show no channel or length.
 
 ## Development
 
@@ -92,13 +94,14 @@ line of the screen shows just the few keys you need most.
 | `X`       | Delete the selected video's download                |
 | `o`       | Open the **Downloaded** view: everything you have saved, no network needed |
 | `i`       | Saved details of the selected video: description, upload date, tags, and more, even after YouTube removed it |
-| `s`       | In your playlists: start saving the selected playlist's video details, or stop |
+| `s`       | On the home screen or in your playlists: start saving the selected playlist's video details, or stop |
 | `I`       | Re-read the playlists you save: details of new videos, and which have been removed |
 | `space`   | Pause / resume                                      |
 | `←` / `→` | Seek -10s / +10s                                    |
 | `[` / `]` | Slower / faster by 0.25x                            |
 | `/`       | Search (`enter` to run, `esc` to cancel)            |
-| `p`       | Your playlists (includes Watch Later and Liked videos) |
+| `esc` / `backspace` | Go back: to the other playlists, or the home screen |
+| `p`       | Your other playlists, read again                    |
 | `f`       | New from your [subscriptions](#subscriptions): the latest videos, loaded afresh |
 | `r`       | Refresh the subscriptions list you are looking at   |
 | `?`       | Show every key (this table, inside the app)         |

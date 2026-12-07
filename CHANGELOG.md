@@ -9,6 +9,11 @@ Timings are from the author's own machine and connection, so yours will vary.
 
 A simpler screen for listening: a short home menu, a player panel, and media keys.
 
+### Changed
+
+- **A home screen** with Subscriptions, Watch Later, Saved Shorts and Other playlists, instead of opening on every playlist. `esc` or `backspace` goes back. Liked videos is listed last, and nothing is fetched until you open something.
+- A list that is loading says what, and for how long.
+
 ### Removed
 
 - **Resuming.** eartube no longer restores your last queue at startup or resumes a part-played video: every video starts from the beginning. Played marks are kept.

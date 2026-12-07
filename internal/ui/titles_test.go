@@ -44,6 +44,7 @@ func TestTitlesAreShownAsASCII(t *testing.T) {
 			}
 		})
 	}
+	a.press("p")
 	check("Pods")
 	a.press("enter")
 	check("Alpha")

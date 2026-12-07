@@ -252,7 +252,7 @@ func startWith(t *testing.T, src fakeSource, db *store.Store, opts Options) *app
 }
 
 var keys = map[string]tea.KeyType{
-	"enter": tea.KeyEnter, "tab": tea.KeyTab, "esc": tea.KeyEsc,
+	"enter": tea.KeyEnter, "tab": tea.KeyTab, "esc": tea.KeyEsc, "backspace": tea.KeyBackspace,
 	"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
 }
 
@@ -320,10 +320,18 @@ func (a *app) quit() {
 	a.tm.WaitFinished(a.t, teatest.WithFinalTimeout(5*time.Second))
 }
 
+// playlists goes from the home screen to the other playlists.
+func (a *app) playlists() {
+	a.t.Helper()
+	a.waitFor("Saved Shorts")
+	a.press("p")
+	a.waitFor("Podcasts")
+}
+
 // openPlaylist waits for the playlist list and opens the first playlist.
 func (a *app) openPlaylist() {
 	a.t.Helper()
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("enter")
 	a.waitFor("Episode A")
 }

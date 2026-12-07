@@ -140,7 +140,7 @@ func TestKeyDocsAreWellFormed(t *testing.T) {
 
 func TestQuestionMarkOpensTheKeyReference(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("?")
 	a.waitFor("Keys")
 	a.waitFor("Playing") // the first groups; the rest are a scroll away in this 30-row terminal
@@ -153,7 +153,7 @@ func TestQuestionMarkOpensTheKeyReference(t *testing.T) {
 
 func TestHelpClosesWithEscOrQuestionMark(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("?")
 	a.waitFor("Keys")
 	a.press("esc")
@@ -168,14 +168,16 @@ func TestHelpClosesWithEscOrQuestionMark(t *testing.T) {
 
 func TestHelpSaysWhenDownloadsAreOff(t *testing.T) {
 	off := start(t, defaultSource(), nil)
-	off.waitFor("Podcasts")
+	off.playlists()
 	off.press("?")
 	off.waitFor("(off: set downloads = true to enable)")
 	off.quit()
 
 	on := startWith(t, defaultSource(), nil, dlOptions(newFakeDownloader(t)))
-	on.waitFor("Podcasts")
+	on.playlists()
 	on.press("?")
+	on.waitFor("Playing")
+	on.press("pgdown")
 	on.waitFor("Downloads")
 	if strings.Contains(on.screen(), "(off:") {
 		t.Fatalf("told a user with downloads on that they are off:\n%s", on.screen())
@@ -202,7 +204,7 @@ func TestTheFooterIsShortAndPointsToHelp(t *testing.T) {
 
 func TestPlaybackKeysWorkWithHelpOpen(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("?")
 	a.waitFor("Keys")
 	a.press(" ", "left", "right", "[", "]")
@@ -239,7 +241,7 @@ func TestOtherKeysCannotActOnTheListBehindHelp(t *testing.T) {
 
 func TestQuestionMarkInTheSearchBoxIsJustText(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("why?")
 	a.waitFor("search: why?")
@@ -253,7 +255,7 @@ func TestQuestionMarkInTheSearchBoxIsJustText(t *testing.T) {
 func TestHelpAndSettingsReplaceEachOther(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("?")
 	a.waitFor("pause or resume")
 	a.press("c") // from help straight to settings

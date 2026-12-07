@@ -76,7 +76,7 @@ func TestPreviousAtQueueHeadRestarts(t *testing.T) {
 
 func TestPreviousWithNothingPlaying(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("b")
 	a.waitFor("nothing to go back to")
 	if len(a.pl.loaded()) != 0 {

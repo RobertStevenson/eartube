@@ -110,8 +110,9 @@ func TestOpeningAPlaylistSavesItsVideosDetails(t *testing.T) {
 
 	// Opening it again looks nothing up: details are saved once.
 	a.press("p")
-	a.waitFor("Your playlists")
-	a.openPlaylist()
+	a.waitFor("1 playlists")
+	a.press("enter")
+	a.waitFor("Episode A")
 	a.press("down") // a later key whose effect we can see: the earlier ones were handled
 	a.press("i")
 	a.waitFor("The full story of Episode B.")
@@ -124,7 +125,7 @@ func TestOpeningAPlaylistSavesItsVideosDetails(t *testing.T) {
 func TestSearchResultsAreNotSaved(t *testing.T) {
 	f := newFakeArchiver()
 	a := startWith(t, defaultSource(), savingDB(t), archOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("x")
 	a.press("enter")
@@ -150,7 +151,7 @@ func TestARemovedVideoShowsWhatWasSaved(t *testing.T) {
 
 	src.byURL["https://yt/pl1"] = []ytdlp.Item{vid("a", "Episode A"), gone("b", "[Private video]"), vid("c", "Episode C")}
 	a = startWith(t, src, db, archOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("enter")
 	a.waitFor("⊘ Episode B")
 	a.waitFor("unavailable · chan · 10:00 · i for saved details")
@@ -180,7 +181,7 @@ func TestAVideoGoneBeforeItWasSeenSaysNothingWasSaved(t *testing.T) {
 	src.byURL["https://yt/pl1"] = []ytdlp.Item{gone("z", "[Deleted video]"), vid("a", "Episode A")}
 	f := newFakeArchiver()
 	a := startWith(t, src, savingDB(t), archOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("enter")
 	a.waitFor("⊘ [Deleted video]")
 	a.waitFor("nothing was saved before it went")
@@ -201,7 +202,7 @@ func TestRemovedVideosAreNotQueuedOrDownloaded(t *testing.T) {
 	opts := dlOptions(dl)
 	opts.Archiver = newFakeArchiver()
 	a := startWith(t, src, savingDB(t), opts)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("enter")
 	a.waitFor("⊘ [Private video]")
 	a.press("a")
@@ -235,7 +236,7 @@ func TestSweepReadsEverySavedPlaylistWithoutOpeningThem(t *testing.T) {
 	f := newFakeArchiver()
 	db := savingDB(t, podcasts, store.SavedPlaylist{ID: "PL2", Title: "Talks", URL: "https://yt/pl2"})
 	a := startWith(t, src, db, archOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("I")
 	a.waitFor("saved details for every video in 2 playlist(s)")
 	for _, id := range []string{"a", "b", "c", "t1"} {
@@ -264,8 +265,9 @@ func TestAFailedLookupIsNotRetriedAndIsReported(t *testing.T) {
 	a.press("esc", "up")            // back to row 1: the playlists list has only one row
 	a.waitFor("Episode A")
 	a.press("p")
-	a.waitFor("Your playlists")
-	a.openPlaylist()
+	a.waitFor("1 playlists")
+	a.press("enter")
+	a.waitFor("Episode A")
 	a.press("i")
 	a.waitFor("Video details")
 	if n := f.count("b"); n != 1 {

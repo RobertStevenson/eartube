@@ -14,7 +14,7 @@ import (
 func TestSubscriptionsShowNewVideos(t *testing.T) {
 	src := defaultSource()
 	a := start(t, src, nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 
 	a.press("f")
 	a.waitFor("Subscriptions")
@@ -36,7 +36,7 @@ func TestSubscriptionsShowNewVideos(t *testing.T) {
 
 func TestASubscriptionVideoPlays(t *testing.T) {
 	a := start(t, defaultSource(), nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("f")
 	a.waitFor("New Video One")
 	a.press("enter")
@@ -51,7 +51,7 @@ func TestASubscriptionVideoPlays(t *testing.T) {
 func TestSubscriptionsRefresh(t *testing.T) {
 	src := defaultSource()
 	a := start(t, src, nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("f")
 	a.waitFor("New Video Two")
 	a.press("down")
@@ -82,7 +82,7 @@ func TestRefreshOnlyWorksInSubscriptions(t *testing.T) {
 	src := defaultSource()
 	f := newFakeDownloader(t)
 	a := startWith(t, src, library(t, f), dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("r")
 	a.waitFor("r refreshes your subscriptions: press f to open them")
 
@@ -96,7 +96,7 @@ func TestRefreshOnlyWorksInSubscriptions(t *testing.T) {
 	a.waitFor("New Video One")
 
 	a.press("p")
-	a.waitFor("Your playlists")
+	a.waitFor("Other playlists")
 	a.press("r")
 	a.waitFor("r refreshes your subscriptions: press f to open them")
 
@@ -115,7 +115,7 @@ func TestRefreshOnlyWorksInSubscriptions(t *testing.T) {
 func TestSubscriptionsCountComesFromOptions(t *testing.T) {
 	src := defaultSource()
 	a := startWith(t, src, nil, Options{SubscriptionsCount: 7})
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("f")
 	a.waitFor("New Video One")
 	if got := src.subs.callList(); !reflect.DeepEqual(got, []int{7}) {
@@ -129,7 +129,7 @@ func TestSubscriptionsCountComesFromOptions(t *testing.T) {
 func TestSubscriptionsAreNotSaved(t *testing.T) {
 	f := newFakeArchiver()
 	a := startWith(t, defaultSource(), savingDB(t, podcasts), archOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("f")
 	a.waitFor("New Video One")
 	a.press("i") // details of an unsaved video must not start a lookup
@@ -152,9 +152,9 @@ func TestSubscriptionsErrorIsShown(t *testing.T) {
 	src := defaultSource()
 	src.subs.err = errors.New("your playlists and subscriptions need a signed-in browser")
 	a := start(t, src, nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("f")
 	a.waitFor("error: your playlists and subscriptions need a signed-in browser")
-	a.waitFor("Your playlists") // the list it failed over is left alone
+	a.waitFor("Other playlists") // the list it failed over is left alone
 	a.quit()
 }

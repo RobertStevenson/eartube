@@ -258,7 +258,7 @@ func (m *Model) sweep(pls []store.SavedPlaylist) tea.Cmd {
 func (m *Model) toggleSaving() tea.Cmd {
 	e, ok := m.list.SelectedItem().(entry)
 	switch {
-	case !ok || !e.isPlaylist || m.showQueue:
+	case !ok || !e.isPlaylist || e.menu != "" || m.showQueue:
 		m.status = "s chooses which playlists to save: press p, then s on a playlist"
 		return nil
 	case m.opts.Archiver == nil:

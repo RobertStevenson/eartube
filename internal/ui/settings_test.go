@@ -66,7 +66,7 @@ func TestSettingsViewShowsEverySettingWithItsSource(t *testing.T) {
 	ed := &fakeEditor{}
 	o, path := settingsOptions(t, ed, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Settings")
 	a.waitFor(path)
@@ -83,7 +83,7 @@ func TestSettingsViewShowsEverySettingWithItsSource(t *testing.T) {
 func TestSettingsViewOpensAndCloses(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Settings")
 	a.waitGone("Podcasts")
@@ -101,7 +101,7 @@ func TestSettingsViewOpensAndCloses(t *testing.T) {
 func TestSettingsViewSaysWhenThereIsNoConfigFileYet(t *testing.T) {
 	o, path := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("not created yet: press e to create it")
 	a.press("e")
@@ -116,7 +116,7 @@ func TestEditCreatesTheStarterFileAndOpensTheEditor(t *testing.T) {
 	ed := &fakeEditor{}
 	o, path := settingsOptions(t, ed, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.eventually("editor opened", func() bool { return len(ed.opened()) == 1 })
 	if ed.opened()[0] != path {
@@ -137,7 +137,7 @@ func TestEditNeverOverwritesAnExistingConfig(t *testing.T) {
 	os.MkdirAll(filepath.Dir(path), 0o755)
 	os.WriteFile(path, []byte(mine), 0o644)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.eventually("editor opened", func() bool { return len(ed.opened()) == 1 })
 	if got, _ := os.ReadFile(path); string(got) != mine {
@@ -152,7 +152,7 @@ func TestSavingAChangeSaysToRestart(t *testing.T) {
 	}}
 	o, _ := settingsOptions(t, ed, func() error { return nil })
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.waitFor("config saved: restart eartube to apply the changes")
 	a.quit()
@@ -164,7 +164,7 @@ func TestClosingTheEditorWithoutChangesSaysSo(t *testing.T) {
 	os.MkdirAll(filepath.Dir(path), 0o755)
 	os.WriteFile(path, []byte("downloads = true\n"), 0o644) // already exists, so it is not "newly created"
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.waitFor("config unchanged")
 	a.quit()
@@ -174,7 +174,7 @@ func TestABrokenConfigIsReportedAtOnce(t *testing.T) {
 	ed := &fakeEditor{edit: func(path string) { os.WriteFile(path, []byte("downlods = true\n"), 0o644) }}
 	o, _ := settingsOptions(t, ed, func() error { return errors.New("unknown setting(s): downlods") })
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.waitFor("config has a problem, fix it before restarting")
 	a.waitFor("downlods")
@@ -185,7 +185,7 @@ func TestEditorFailureIsReported(t *testing.T) {
 	ed := &fakeEditor{err: errors.New("$EDITOR is \"nope\", which is not installed")}
 	o, _ := settingsOptions(t, ed, func() error { return nil })
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.waitFor("editor: $EDITOR is")
 	a.quit()
@@ -196,7 +196,7 @@ func TestWhenTheFileCannotBeCreatedTheEditorIsNotOpened(t *testing.T) {
 	o, _ := settingsOptions(t, ed, nil)
 	o.Settings.Ensure = func() (bool, error) { return false, errors.New("permission denied") }
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c", "e")
 	a.waitFor("could not create the config file: permission denied")
 	if n := len(ed.opened()); n != 0 {
@@ -207,7 +207,7 @@ func TestWhenTheFileCannotBeCreatedTheEditorIsNotOpened(t *testing.T) {
 
 func TestEditingIsUnavailableWithoutAnEditorHook(t *testing.T) {
 	a := start(t, defaultSource(), nil) // zero Options
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("The configuration is not available")
 	a.press("e")
@@ -219,7 +219,7 @@ func TestEditKeyDoesNothingOutsideTheSettingsView(t *testing.T) {
 	ed := &fakeEditor{}
 	o, path := settingsOptions(t, ed, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("e") // not in settings
 	a.press("c", "esc", "e")
 	if n := len(ed.opened()); n != 0 {
@@ -236,7 +236,7 @@ func TestEditKeyDoesNothingOutsideTheSettingsView(t *testing.T) {
 func TestPlaybackKeysStillWorkWithSettingsOpen(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Settings")
 	a.press(" ", "left", "right", "[", "]")
@@ -276,7 +276,7 @@ func TestOtherKeysCannotActOnTheHiddenList(t *testing.T) {
 func TestQuitStillWorksWithSettingsOpen(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("c")
 	a.waitFor("Settings")
 	a.quit() // waits for the program to finish
@@ -285,7 +285,7 @@ func TestQuitStillWorksWithSettingsOpen(t *testing.T) {
 func TestTypingCInTheSearchBoxDoesNotOpenSettings(t *testing.T) {
 	o, _ := settingsOptions(t, &fakeEditor{}, nil)
 	a := startWith(t, defaultSource(), nil, o)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("cccc")
 	a.waitFor("search: cccc")

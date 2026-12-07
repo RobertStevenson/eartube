@@ -41,7 +41,7 @@ func TestScrollingPastVideosDoesNotResolveThem(t *testing.T) {
 func TestPlaylistsAreNotResolved(t *testing.T) {
 	src := defaultSource()
 	a := start(t, src, nil)
-	a.waitFor("Podcasts") // the cursor rests on a playlist, not a video
+	a.playlists() // the cursor rests on a playlist, not a video
 	time.Sleep(hoverDelay + 300*time.Millisecond)
 	if n := src.resolves.total(); n != 0 {
 		t.Fatalf("resolved %d item(s); playlists must be skipped", n)
@@ -52,7 +52,7 @@ func TestPlaylistsAreNotResolved(t *testing.T) {
 func TestSearchResultsAreResolvedWhenTheyAppear(t *testing.T) {
 	src := defaultSource()
 	a := start(t, src, nil)
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("/")
 	a.typeText("golang")
 	a.press("enter")

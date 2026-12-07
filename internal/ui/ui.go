@@ -18,6 +18,7 @@ import (
 type entry struct {
 	it         ytdlp.Item
 	isPlaylist bool
+	menu       string      // a home screen row that is not a playlist
 	tr         store.Track // listening state, copied in by Model.decorate
 	dl         bool        // downloaded for offline playback
 	saving     bool        // a playlist whose video details are saved (s)
@@ -36,6 +37,12 @@ func (e entry) Title() string {
 	return title
 }
 func (e entry) Description() string {
+	switch e.menu {
+	case menuSubs:
+		return "newest from your channels"
+	case menuOthers:
+		return "the rest, including Liked videos"
+	}
 	if e.isPlaylist {
 		switch {
 		case e.saving:
@@ -52,6 +59,9 @@ func (e entry) Description() string {
 		return fmt.Sprintf("unavailable · %s · %s · i for saved details", e.it.Channel, fmtDur(e.it.Duration))
 	}
 	d := fmt.Sprintf("%s · %s", e.it.Channel, fmtDur(e.it.Duration))
+	if e.it.Channel == "" && e.it.Duration == 0 {
+		d = "" // Saved Shorts are listed with a title only
+	}
 	if e.dl {
 		d += " · ↓ downloaded"
 	}
@@ -85,6 +95,7 @@ type loadedMsg struct {
 	title      string
 	subs       bool // set when items are the subscriptions feed
 	err        error
+	seq        int // which request this answers; see Model.loading
 }
 type tickMsg time.Time
 type endedMsg struct{ eof bool }
@@ -143,11 +154,19 @@ type Model struct {
 	browseItems   []list.Item // list contents saved while the queue view is open
 	browseTitle   string
 	inSubs        bool // the list is the subscriptions feed (f)
+
+	inOthers   bool         // the list is the other playlists
+	others     []ytdlp.Item // the other playlists, as last fetched
+	fromOthers string       // id of the other playlist being viewed
+	openedID   string       // id of the playlist last opened
+	loadSeq    int
+	loadWhat   string // what is being fetched; empty when nothing is
+	loadSince  time.Time
 }
 
 func New(p Player, db *store.Store, src Source, opts Options) Model {
 	l := list.New(nil, list.NewDefaultDelegate(), 0, 0)
-	l.Title = "eartube"
+	l.Title = homeTitle
 	l.SetShowHelp(false)
 	in := textinput.New()
 	in.Prompt = "search: "
@@ -157,17 +176,21 @@ func New(p Player, db *store.Store, src Source, opts Options) Model {
 		dl:       newDLState(opts, db),
 		arch:     newArchState(),
 		opts:     opts,
-		status:   "/ search · p playlists · enter play"}
+		status:   "enter opens · / search · esc goes back"}
 	if st, err := db.All(); err == nil {
 		m.state = st
 	}
 	m.refreshOffer()
 	m.set.hint = len(m.set.offer) > 0
+	if m.set.hint {
+		m.status = fmt.Sprintf("%d newer setting(s) missing from your config file: press c", len(m.set.offer))
+	}
+	m.list.SetItems(m.decorate(homeItems()))
 	return m
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.fetchPlaylists(), tick(), waitEnded(m.pl))
+	return tea.Batch(tick(), waitEnded(m.pl))
 }
 
 func tick() tea.Cmd {
@@ -179,7 +202,7 @@ func (m Model) fetchPlaylists() tea.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
 		items, err := m.yt.Playlists(ctx)
-		return loadedMsg{items: items, isPlaylist: true, title: "Your playlists", err: err}
+		return loadedMsg{items: items, isPlaylist: true, title: othersTitle, err: err}
 	}
 }
 
@@ -256,6 +279,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(m.advance(), m.refreshList(), waitEnded(m.pl))
 
 	case loadedMsg:
+		if msg.seq != m.loadSeq {
+			return m, nil // you have gone elsewhere since asking
+		}
+		m.loadWhat = ""
 		if msg.err != nil {
 			m.status = "error: " + msg.err.Error()
 			if len(m.dl.files) > 0 {
@@ -263,18 +290,24 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.showDownloads = false
+		if msg.isPlaylist {
+			m.others, m.fromOthers = otherPlaylists(msg.items), ""
+			return m, m.showOthers(0)
+		}
+		m.showDownloads, m.inOthers = false, false
 		m.inSubs = msg.subs
+		m.openedID = ""
+		if msg.playlist != nil {
+			m.openedID = msg.playlist.ID
+		}
 		var archCmd tea.Cmd
 		if msg.playlist != nil {
 			msg.items, archCmd = m.recordPlaylist(*msg.playlist, msg.items)
 		}
-		if !msg.isPlaylist {
-			m.learnMetadata(msg.items)
-		}
+		m.learnMetadata(msg.items)
 		es := make([]list.Item, len(msg.items))
 		for i, it := range msg.items {
-			es[i] = entry{it: it, isPlaylist: msg.isPlaylist, tr: m.state[it.ID], dl: m.hasDownload(it.ID)}
+			es[i] = entry{it: it, tr: m.state[it.ID], dl: m.hasDownload(it.ID)}
 		}
 		m.showQueue = false
 		m.list.Title = msg.title
@@ -286,9 +319,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.status += fmt.Sprintf(" · %d newer setting(s) missing from your config file: press c", len(m.set.offer))
 		}
 		cmd := m.list.SetItems(m.decorate(es))
-		if msg.subs {
-			m.list.Select(0) // a refreshed feed starts again at its newest
-		}
+		m.list.Select(0) // a refreshed feed starts again at its newest
 		return m, tea.Batch(cmd, archCmd)
 
 	case tea.KeyMsg:
@@ -298,8 +329,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.typing = false
 				m.input.Blur()
 				q := m.input.Value()
-				m.status = "searching…"
-				return m, m.fetchSearch(q)
+				m.fromOthers = ""
+				return m, m.loading("search results", m.fetchSearch(q))
 			case "esc":
 				m.typing = false
 				m.input.Blur()
@@ -332,8 +363,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.input.SetValue("")
 			return m, m.input.Focus()
 		case "p":
-			m.status = "loading playlists…"
-			return m, m.fetchPlaylists()
+			return m, m.loading("your playlists", m.fetchPlaylists())
+		case "esc", "backspace":
+			return m, m.back()
 		case "f":
 			return m, m.openSubscriptions()
 		case "r":
@@ -343,9 +375,20 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if !ok {
 				return m, nil
 			}
+			switch {
+			case e.menu == menuSubs:
+				return m, m.openSubscriptions()
+			case e.menu == menuOthers && m.others != nil:
+				return m, m.showOthers(0)
+			case e.menu == menuOthers:
+				return m, m.loading("your playlists", m.fetchPlaylists())
+			}
 			if e.isPlaylist {
-				m.status = "loading playlist…"
-				return m, m.fetchPlaylist(e)
+				m.fromOthers = ""
+				if m.inOthers {
+					m.fromOthers = e.it.ID
+				}
+				return m, m.loading(plainTitle(e.it.Title), m.fetchPlaylist(e))
 			}
 			if e.it.Unavailable {
 				return m, m.openInfo() // it cannot play; say what it was
@@ -603,7 +646,7 @@ func (m *Model) decorate(items []list.Item) []list.Item {
 		e := li.(entry)
 		e.tr = m.state[e.it.ID]
 		e.dl = m.hasDownload(e.it.ID)
-		if e.isPlaylist {
+		if e.isPlaylist && e.menu == "" {
 			if saving == nil {
 				saving, counts = m.playlistMarks()
 			}
@@ -720,6 +763,9 @@ var dim = lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
 
 func (m Model) View() string {
 	top := m.status
+	if m.loadWhat != "" {
+		top = m.loadingStatus()
+	}
 	if m.typing {
 		top = m.input.View()
 	}
@@ -760,7 +806,7 @@ func (m Model) View() string {
 }
 
 func (m Model) helpText() string {
-	help := "enter play · space pause · / search · p playlists · f subs · o downloaded · c settings · ? keys · q quit"
+	help := "enter open · space pause · esc back · / search · o downloaded · c settings · ? keys · q quit"
 	if m.opts.Downloads {
 		help = "d download · " + help
 	}

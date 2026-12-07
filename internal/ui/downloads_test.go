@@ -67,7 +67,7 @@ func TestOnlyTheSelectedVideoIsDownloaded(t *testing.T) {
 func TestPlaylistsCannotBeDownloadedDirectly(t *testing.T) {
 	f := newFakeDownloader(t)
 	a := startWith(t, defaultSource(), nil, dlOptions(f))
-	a.waitFor("Podcasts")
+	a.playlists()
 	a.press("d")
 	a.waitFor("open the playlist first")
 	if len(f.callList()) != 0 {
@@ -475,12 +475,12 @@ func TestQuitDropsQueuedDownloads(t *testing.T) {
 
 func TestHelpMentionsDownloadKeysOnlyWhenEnabled(t *testing.T) {
 	on := startWith(t, defaultSource(), nil, dlOptions(newFakeDownloader(t)))
-	on.waitFor("Podcasts")
+	on.playlists()
 	on.waitFor("d download")
 	on.quit()
 
 	off := start(t, defaultSource(), nil)
-	off.waitFor("Podcasts")
+	off.playlists()
 	if s := off.screen(); strings.Contains(s, "d download") {
 		t.Fatalf("download keys advertised although downloads are off:\n%s", s)
 	}

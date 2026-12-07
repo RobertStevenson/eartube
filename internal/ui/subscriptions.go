@@ -16,7 +16,10 @@ const subsTitle = "Subscriptions"
 
 // openSubscriptions loads the newest uploads from your subscriptions afresh.
 // Nothing in the list is saved.
-func (m *Model) openSubscriptions() tea.Cmd { return m.fetchSubscriptions() }
+func (m *Model) openSubscriptions() tea.Cmd {
+	m.fromOthers = ""
+	return m.loading("subscriptions", m.fetchSubscriptions())
+}
 
 // refreshSubscriptions reloads the subscriptions list while it is showing.
 func (m *Model) refreshSubscriptions() tea.Cmd {
@@ -24,7 +27,7 @@ func (m *Model) refreshSubscriptions() tea.Cmd {
 		m.status = "r refreshes your subscriptions: press f to open them"
 		return nil
 	}
-	return m.fetchSubscriptions()
+	return m.loading("subscriptions", m.fetchSubscriptions())
 }
 
 func (m *Model) fetchSubscriptions() tea.Cmd {
@@ -32,7 +35,6 @@ func (m *Model) fetchSubscriptions() tea.Cmd {
 	if n <= 0 {
 		n = defaultSubscriptionsCount
 	}
-	m.status = "loading subscriptions…"
 	src := m.yt
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
