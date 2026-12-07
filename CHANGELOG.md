@@ -5,6 +5,14 @@ you can install with `go install github.com/RobertStevenson/eartube/cmd/eartube@
 
 Timings are from the author's own machine and connection, so yours will vary.
 
+## v0.8.0 - 2026-12-07
+
+A simpler screen for listening: a short home menu, a player panel, and media keys.
+
+### Fixed
+
+- **Choosing another video while paused now plays it.** It used to load and stay paused.
+
 ## v0.7.1 - 2026-11-16
 
 Subscriptions without Shorts, and titles in plain ASCII.
@@ -140,6 +148,7 @@ The first release: an audio-only YouTube player for the terminal that treats You
 - With a browser configured, every play re-reads that browser's cookies, which makes starting a track slow (about 10 seconds). Fixed in v0.3.0.
 - Needs [mpv](https://mpv.io) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your `PATH`, and Go 1.26 or newer to build.
 
+[v0.8.0]: https://github.com/RobertStevenson/eartube/compare/v0.7.1...v0.8.0
 [v0.7.1]: https://github.com/RobertStevenson/eartube/compare/v0.7.0...v0.7.1
 [v0.7.0]: https://github.com/RobertStevenson/eartube/compare/v0.6.0...v0.7.0
 [v0.6.0]: https://github.com/RobertStevenson/eartube/compare/v0.5.0...v0.6.0

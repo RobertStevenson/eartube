@@ -459,3 +459,13 @@ func TestPlaysARealDownloadedFile(t *testing.T) {
 		t.Errorf("took %v; a local file should start almost instantly", took)
 	}
 }
+
+func TestLoadWhilePausedPlays(t *testing.T) {
+	p := startPlayer(t)
+	p.Load(silentWAV(t, 30), 0)
+	waitStatus(t, p, "playing", func(s Status) bool { return s.Pos > 0 })
+	p.TogglePause()
+	waitStatus(t, p, "paused", func(s Status) bool { return s.Paused })
+	p.Load(silentWAV(t, 30), 0)
+	waitStatus(t, p, "the new track playing", func(s Status) bool { return !s.Paused && s.Pos > 0 })
+}

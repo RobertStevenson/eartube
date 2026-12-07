@@ -156,6 +156,9 @@ func (p *Player) begin(a attempt) {
 	p.st.Pos, p.st.Duration = 0, 0 // don't report the old track's position
 	p.cur = &a
 	p.mu.Unlock()
+	// mpv keeps "pause" across files; choosing a video means play it. Only
+	// here, not in run: a retry must not undo a pause made while loading.
+	p.send("set_property", "pause", false)
 	p.run(a)
 }
 
