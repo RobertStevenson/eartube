@@ -16,6 +16,11 @@ import (
 type Status struct {
 	Pos, Duration, Speed float64
 	Paused, Idle         bool
+
+	Loading   bool // a track was asked for and no audio has started yet
+	SignIn    bool // loading with the browser's cookies, which is slow
+	Buffering bool // stopped, waiting for the network
+	BufferPct int  // how full the buffer is while Buffering, 0-100
 }
 
 type Player struct {
@@ -67,7 +72,7 @@ func Start(browser string, extraArgs ...string) (*Player, error) {
 	}
 
 	p := &Player{cmd: cmd, conn: conn, sock: sock, browser: browser, st: Status{Speed: 1, Idle: true}, Ended: make(chan bool, 1)}
-	for _, prop := range []string{"time-pos", "duration", "pause", "speed", "idle-active"} {
+	for _, prop := range []string{"time-pos", "duration", "pause", "speed", "idle-active", "paused-for-cache", "cache-buffering-state"} {
 		p.send("observe_property", 1, prop)
 	}
 	go p.readLoop()
@@ -103,6 +108,12 @@ func (p *Player) readLoop() {
 			}
 			continue
 		}
+		if ev.Event == "playback-restart" {
+			p.mu.Lock()
+			p.st.Loading, p.st.SignIn = false, false
+			p.mu.Unlock()
+			continue
+		}
 		if ev.Event != "property-change" {
 			continue
 		}
@@ -120,6 +131,11 @@ func (p *Player) readLoop() {
 			p.st.Paused, _ = ev.Data.(bool)
 		case "idle-active":
 			p.st.Idle, _ = ev.Data.(bool)
+		case "paused-for-cache":
+			p.st.Buffering, _ = ev.Data.(bool)
+		case "cache-buffering-state":
+			v, _ := ev.Data.(float64)
+			p.st.BufferPct = int(v)
 		}
 		p.mu.Unlock()
 	}
@@ -154,6 +170,7 @@ func (p *Player) LoadFile(url, path string, start float64) {
 func (p *Player) begin(a attempt) {
 	p.mu.Lock()
 	p.st.Pos, p.st.Duration = 0, 0 // don't report the old track's position
+	p.st.Loading, p.st.SignIn = true, a.stage == stageCookies
 	p.cur = &a
 	p.mu.Unlock()
 	// mpv keeps "pause" across files; choosing a video means play it. Only
@@ -181,8 +198,10 @@ func (p *Player) failed() {
 	if p.cur != nil {
 		if nxt, ok = p.cur.next(p.browser); ok {
 			p.cur = &nxt
+			p.st.SignIn = nxt.stage == stageCookies
 		} else {
 			p.cur = nil
+			p.st.Loading, p.st.SignIn = false, false
 		}
 	}
 	p.mu.Unlock()

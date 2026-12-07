@@ -170,6 +170,8 @@ func TestHelpSaysWhenDownloadsAreOff(t *testing.T) {
 	off := start(t, defaultSource(), nil)
 	off.playlists()
 	off.press("?")
+	off.waitFor("Playing")
+	off.press("pgdown")
 	off.waitFor("(off: set downloads = true to enable)")
 	off.quit()
 

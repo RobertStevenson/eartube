@@ -162,6 +162,8 @@ type Model struct {
 	loadSeq    int
 	loadWhat   string // what is being fetched; empty when nothing is
 	loadSince  time.Time
+
+	playStarted time.Time // when the current track was asked for
 }
 
 func New(p Player, db *store.Store, src Source, opts Options) Model {
@@ -276,7 +278,15 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.eof && m.current() != nil {
 			m.setPlayed(m.current().ID, true)
 		}
-		return m, tea.Batch(m.advance(), m.refreshList(), waitEnded(m.pl))
+		var failed string
+		if !msg.eof && m.current() != nil {
+			failed = "could not play: " + plainTitle(m.current().Title)
+		}
+		cmd := tea.Batch(m.advance(), m.refreshList(), waitEnded(m.pl))
+		if failed != "" {
+			m.status = failed
+		}
+		return m, cmd
 
 	case loadedMsg:
 		if msg.seq != m.loadSeq {
@@ -500,7 +510,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "tab":
 			return m, m.toggleQueue()
 		case " ":
-			if m.pl.Status().Idle && m.qpos >= 0 && m.qpos < len(m.queue) {
+			if st := m.pl.Status(); st.Idle && !st.Loading && m.qpos >= 0 && m.qpos < len(m.queue) {
 				m.playAt(m.qpos) // the queue has ended: play its last item again
 				return m, m.refreshList()
 			}
@@ -547,6 +557,7 @@ func (m *Model) playAt(i int) {
 // loadTrack starts it, preferring a downloaded file, then a pre-resolved
 // stream, then the normal lookup.
 func (m *Model) loadTrack(it ytdlp.Item) {
+	m.playStarted = time.Now()
 	if path, ok := m.localFile(it.ID); ok {
 		m.touchDownload(it.ID)
 		m.pl.LoadFile(it.URL, path, 0)
@@ -772,27 +783,13 @@ func (m Model) View() string {
 	if m.arch.forget != nil {
 		top = m.arch.forgetQ
 	}
-	st := m.pl.Status()
-	np := "idle"
-	if !st.Idle {
-		icon := "▶"
-		if st.Paused {
-			icon = "⏸"
-		}
-		np = fmt.Sprintf("%s %s / %s  %.2fx", icon, fmtDur(st.Pos), fmtDur(st.Duration), st.Speed)
-		if m.qpos >= 0 && m.qpos < len(m.queue) {
-			np += "  " + plainTitle(m.queue[m.qpos].Title)
-			if left := len(m.queue) - m.qpos - 1; left > 0 {
-				np += fmt.Sprintf("  (+%d queued)", left)
-			}
-		}
-	}
 	if d := m.downloadStatus(); d != "" {
-		np += "   " + d
+		top += "   " + d
 	}
 	if a := m.archiveStatus(); a != "" {
-		np += "   " + a
+		top += "   " + a
 	}
+	top = clipWidth(top, m.w)
 	body := m.list.View()
 	switch {
 	case m.set.open:
@@ -802,7 +799,7 @@ func (m Model) View() string {
 	case m.info.open:
 		body = m.infoPanel()
 	}
-	return top + "\n" + body + "\n" + np + "\n" + m.renderHelp()
+	return top + "\n" + body + "\n" + m.panel() + "\n" + m.renderHelp()
 }
 
 func (m Model) helpText() string {

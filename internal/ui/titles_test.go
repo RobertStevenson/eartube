@@ -50,7 +50,7 @@ func TestTitlesAreShownAsASCII(t *testing.T) {
 	check("Alpha")
 	a.press("enter")
 	check("playing: Alpha")
-	check("1.00x  Alpha")
+	check("| Alpha")
 	a.press("tab")
 	check("Queue")
 	a.press("i")

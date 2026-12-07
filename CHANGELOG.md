@@ -13,6 +13,8 @@ A simpler screen for listening: a short home menu, a player panel, and media key
 
 - **A home screen** with Subscriptions, Watch Later, Saved Shorts and Other playlists, instead of opening on every playlist. `esc` or `backspace` goes back. Liked videos is listed last, and nothing is fetched until you open something.
 - A list that is loading says what, and for how long.
+- **A now-playing panel** at the bottom: title, channel, a progress bar, speed and what is next.
+- **A starting track shows what it is doing**: finding the stream or reading your browser's cookies, with seconds waited, then a buffering percentage. A track that cannot be played is named.
 
 ### Removed
 

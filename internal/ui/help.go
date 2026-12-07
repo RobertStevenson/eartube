@@ -143,8 +143,8 @@ func (m Model) helpLines() []string {
 }
 
 // bodyHeight is the room for the main area: the terminal minus the status line,
-// the now-playing line and the footer.
-func (m Model) bodyHeight() int { return m.h - 3 - m.helpHeight() }
+// the now-playing panel and the footer.
+func (m Model) bodyHeight() int { return m.h - 2 - m.panelHeight() - m.helpHeight() }
 
 // helpWindow is how many reference lines fit (the panel keeps a header line
 // and a scroll-hint line). 0 means the size is not known yet: show everything.

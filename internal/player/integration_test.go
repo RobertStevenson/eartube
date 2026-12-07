@@ -469,3 +469,18 @@ func TestLoadWhilePausedPlays(t *testing.T) {
 	p.Load(silentWAV(t, 30), 0)
 	waitStatus(t, p, "the new track playing", func(s Status) bool { return !s.Paused && s.Pos > 0 })
 }
+
+func TestLoadingUntilAudioStarts(t *testing.T) {
+	p := startPlayer(t)
+	p.Load(silentWAV(t, 30), 0)
+	if s := p.Status(); !s.Loading {
+		t.Fatalf("status right after Load = %+v, want loading", s)
+	}
+	waitStatus(t, p, "audio started", func(s Status) bool { return !s.Loading && s.Pos > 0 })
+}
+
+func TestFailedLoadStopsLoading(t *testing.T) {
+	p := startPlayer(t)
+	p.Load("/no/such/file.mp3", 0)
+	waitStatus(t, p, "given up", func(s Status) bool { return !s.Loading })
+}
