@@ -52,20 +52,11 @@ func (e entry) Description() string {
 		return fmt.Sprintf("unavailable · %s · %s · i for saved details", e.it.Channel, fmtDur(e.it.Duration))
 	}
 	d := fmt.Sprintf("%s · %s", e.it.Channel, fmtDur(e.it.Duration))
-	if !e.tr.Played && e.tr.Pos > resumeMin {
-		d += " · resume " + fmtDur(e.tr.Pos)
-	}
 	if e.dl {
 		d += " · ↓ downloaded"
 	}
 	return d
 }
-
-// resumeMin is how far in (seconds) a track must be before we resume it.
-const resumeMin = 5
-
-// saveEvery is how many ticks (500ms each) pass between periodic saves.
-const saveEvery = 10
 
 // restartThreshold is how far into a track (seconds) "previous" restarts it
 // rather than going back to the prior queue item.
@@ -138,7 +129,6 @@ type Model struct {
 	// resolved caches stream URLs found ahead of time, by video ID.
 	resolved map[string]resolvedURL
 	hoverID  string // the video the cursor was last seen on, for debouncing
-	ticks    int
 	list     list.Model
 	input    textinput.Model
 	typing   bool
@@ -148,17 +138,11 @@ type Model struct {
 	queue []ytdlp.Item // upcoming and current items
 	qpos  int          // index of the current item in queue; -1 when nothing is playing
 
-	restored      bool // a saved queue was loaded and nothing has played yet
 	showQueue     bool
 	showDownloads bool        // the list is the Downloaded view, rebuilt as downloads change
 	browseItems   []list.Item // list contents saved while the queue view is open
 	browseTitle   string
 	inSubs        bool // the list is the subscriptions feed (f)
-}
-
-type savedQueue struct {
-	Items []ytdlp.Item
-	Pos   int
 }
 
 func New(p Player, db *store.Store, src Source, opts Options) Model {
@@ -179,24 +163,11 @@ func New(p Player, db *store.Store, src Source, opts Options) Model {
 	}
 	m.refreshOffer()
 	m.set.hint = len(m.set.offer) > 0
-	var sq savedQueue
-	if ok, _ := db.LoadJSON("queue", &sq); ok && len(sq.Items) > 0 && sq.Pos < len(sq.Items) {
-		m.queue, m.qpos, m.restored = sq.Items, sq.Pos, true
-		m.learnMetadata(m.queue)
-		m.status = "queue restored — space to resume, tab to view"
-	}
 	return m
 }
 
 func (m Model) Init() tea.Cmd {
-	cmds := []tea.Cmd{m.fetchPlaylists(), tick(), waitEnded(m.pl)}
-	if m.restored {
-		// Space will resume the restored queue; have its stream ready by then.
-		if cur := m.current(); cur != nil {
-			cmds = append(cmds, m.resolveCmd(*cur))
-		}
-	}
-	return tea.Batch(cmds...)
+	return tea.Batch(m.fetchPlaylists(), tick(), waitEnded(m.pl))
 }
 
 func tick() tea.Cmd {
@@ -276,10 +247,6 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tickMsg:
-		if m.ticks++; m.ticks%saveEvery == 0 {
-			m.saveProgress()
-			m.saveQueue()
-		}
 		return m, tick()
 
 	case endedMsg:
@@ -314,9 +281,6 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.status = fmt.Sprintf("%d items", len(es))
 		if msg.subs {
 			m.status += " · r refresh"
-		}
-		if m.restored {
-			m.status += " · queue restored — space to resume, tab to view"
 		}
 		if m.set.hint {
 			m.status += fmt.Sprintf(" · %d newer setting(s) missing from your config file: press c", len(m.set.offer))
@@ -361,8 +325,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "ctrl+c", "q":
 			m.cancelDownloads()
 			m.arch.cancel()
-			m.saveProgress()
-			m.saveQueue()
+			m.markIfFinished()
 			return m, tea.Quit
 		case "/":
 			m.typing = true
@@ -387,7 +350,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if e.it.Unavailable {
 				return m, m.openInfo() // it cannot play; say what it was
 			}
-			m.saveProgress() // before the queue changes under qpos
+			m.markIfFinished() // before the queue changes under qpos
 			if m.showQueue {
 				m.playAt(m.list.Index())
 				return m, m.refreshList()
@@ -424,7 +387,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "n":
-			m.saveProgress()
+			m.markIfFinished()
 			return m, tea.Batch(m.advance(), m.refreshList())
 		case "b":
 			return m, m.previous()
@@ -495,7 +458,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.toggleQueue()
 		case " ":
 			if m.pl.Status().Idle && m.qpos >= 0 && m.qpos < len(m.queue) {
-				m.playAt(m.qpos) // resume a restored queue
+				m.playAt(m.qpos) // the queue has ended: play its last item again
 				return m, m.refreshList()
 			}
 			m.pl.TogglePause()
@@ -527,35 +490,31 @@ func (m *Model) current() *ytdlp.Item {
 	return &m.queue[m.qpos]
 }
 
-// playAt starts queue[i], resuming where we left off unless it was played.
+// playAt starts queue[i] from the beginning.
 func (m *Model) playAt(i int) {
 	if i < 0 || i >= len(m.queue) {
 		return
 	}
-	m.qpos, m.restored = i, false
+	m.qpos = i
 	it := m.queue[i]
-	start := 0.0
-	if tr := m.state[it.ID]; !tr.Played && tr.Pos > resumeMin {
-		start = tr.Pos - 2 // back up a couple of seconds for context
-	}
-	m.loadTrack(it, start)
+	m.loadTrack(it)
 	m.status = "playing: " + plainTitle(it.Title)
 }
 
 // loadTrack starts it, preferring a downloaded file, then a pre-resolved
 // stream, then the normal lookup.
-func (m *Model) loadTrack(it ytdlp.Item, start float64) {
+func (m *Model) loadTrack(it ytdlp.Item) {
 	if path, ok := m.localFile(it.ID); ok {
 		m.touchDownload(it.ID)
-		m.pl.LoadFile(it.URL, path, start)
+		m.pl.LoadFile(it.URL, path, 0)
 		return
 	}
 	if r := m.resolved[it.ID]; r.usable(time.Now()) {
 		delete(m.resolved, it.ID) // single use; a later replay resolves afresh
-		m.pl.LoadResolved(it.URL, r.stream, start)
+		m.pl.LoadResolved(it.URL, r.stream, 0)
 		return
 	}
-	m.pl.Load(it.URL, start)
+	m.pl.Load(it.URL, 0)
 }
 
 // lookahead resolves the next queued track's stream in the background once the
@@ -612,24 +571,16 @@ func (m *Model) resolveCmd(it ytdlp.Item) tea.Cmd {
 	}
 }
 
-// saveProgress stores the current position, or marks the track played if it
-// is nearly finished. It must run before the queue or qpos change.
-func (m *Model) saveProgress() {
+// markIfFinished marks the current track played if it is left near its end. It
+// must run before the queue or qpos change.
+func (m *Model) markIfFinished() {
 	it, st := m.current(), m.pl.Status()
 	if it == nil || st.Idle || st.Pos <= 0 || st.Duration <= 0 {
 		return
 	}
 	if st.Duration-st.Pos < finishedWithin {
 		m.setPlayed(it.ID, true)
-		return
 	}
-	if err := m.db.SavePos(it.ID, st.Pos); err != nil {
-		m.status = "save failed: " + err.Error()
-		return
-	}
-	tr := m.state[it.ID]
-	tr.Pos = st.Pos
-	m.state[it.ID] = tr
 }
 
 func (m *Model) setPlayed(id string, played bool) {
@@ -641,10 +592,6 @@ func (m *Model) setPlayed(id string, played bool) {
 	if played && m.dl.opts.DeletePlayed && m.hasDownload(id) {
 		m.removeDownload(id)
 	}
-}
-
-func (m *Model) saveQueue() {
-	_ = m.db.SaveJSON("queue", savedQueue{Items: m.queue, Pos: m.qpos})
 }
 
 // decorate refreshes each entry's listening state from m.state.
@@ -704,16 +651,10 @@ func (m *Model) previous() tea.Cmd {
 		return nil
 	}
 	if m.pl.Status().Pos > restartThreshold || m.qpos == 0 {
-		m.loadTrack(*cur, 0)
-		if err := m.db.SavePos(cur.ID, 0); err == nil {
-			tr := m.state[cur.ID]
-			tr.Pos = 0
-			m.state[cur.ID] = tr
-		}
-		m.restored = false
+		m.loadTrack(*cur)
 		m.status = "restarted: " + plainTitle(cur.Title)
 	} else {
-		m.saveProgress()
+		m.markIfFinished()
 		m.playAt(m.qpos - 1)
 	}
 	return tea.Batch(m.refreshQueueView(), m.refreshList())
@@ -736,7 +677,6 @@ func (m *Model) moveQueueItem(d int) {
 	}
 	m.list.SetItems(m.queueItems())
 	m.list.Select(j)
-	m.saveQueue()
 }
 
 func (m *Model) queueItems() []list.Item {

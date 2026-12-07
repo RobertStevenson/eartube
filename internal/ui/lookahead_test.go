@@ -77,21 +77,6 @@ func TestAutoAdvanceUsesResolvedStream(t *testing.T) {
 	a.quit()
 }
 
-func TestResolvedStreamStillResumesSavedPosition(t *testing.T) {
-	db := newDB(t)
-	db.SavePos("b", 300)
-	a := start(t, defaultSource(), db)
-	playFirst(a)
-	playing(a, 5)
-	a.eventually("next track resolved", func() bool { return a.resolvedReady("b") })
-	a.press("n")
-	a.waitFor("playing: Episode B")
-	if last := a.pl.loaded()[1]; last.stream == "" || last.start != 298 {
-		t.Fatalf("second load = %+v, want the stream, resuming at 298", last)
-	}
-	a.quit()
-}
-
 func TestResolveFailureFallsBackToNormalLoad(t *testing.T) {
 	src := defaultSource()
 	src.resolveErr = errors.New("needs sign-in")

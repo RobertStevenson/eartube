@@ -27,7 +27,7 @@ type keyGroup struct {
 var keyGroups = []keyGroup{
 	{title: "Playing", docs: []keyDoc{
 		{[]string{"enter"}, "enter", "play the selected video and queue the rest of the list"},
-		{[]string{" "}, "space", "pause or resume (also resumes a restored queue)"},
+		{[]string{" "}, "space", "pause or resume"},
 		{[]string{"left", "right"}, "← / →", "seek back / forward 10 seconds"},
 		{[]string{"[", "]"}, "[ / ]", "slower / faster by 0.25x"},
 		{[]string{"n"}, "n", "next in the queue"},

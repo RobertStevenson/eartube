@@ -77,26 +77,6 @@ func TestHoverResolveIsNotRepeated(t *testing.T) {
 	a.quit()
 }
 
-func TestRestoredQueueIsResolvedAtLaunch(t *testing.T) {
-	db := newDB(t)
-	a := start(t, defaultSource(), db)
-	playFirst(a)
-	a.pl.setStatus(playingStatus(50))
-	a.quit()
-
-	src := defaultSource()
-	b := start(t, src, db) // a fresh launch with the saved queue
-	b.waitFor("queue restored")
-	b.eventually("current track resolved before the user asks", func() bool { return b.resolvedReady("a") })
-	b.press(" ")
-	b.waitFor("playing: Episode A")
-	ld := b.pl.loaded()
-	if len(ld) != 1 || ld[0].stream != "direct://https://yt/a" || ld[0].start != 48 {
-		t.Fatalf("loads = %+v, want the pre-resolved stream resuming at 48", ld)
-	}
-	b.quit()
-}
-
 func TestHoverFailureFallsBackToANormalLoad(t *testing.T) {
 	src := defaultSource()
 	src.resolveErr = errNeedsSignIn

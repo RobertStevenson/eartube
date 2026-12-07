@@ -6,18 +6,15 @@ import (
 	"github.com/RobertStevenson/eartube/internal/player"
 )
 
-// savedQueueOf reads the persisted queue (quit first so it has been written).
-func savedQueueOf(t *testing.T, a *app) ([]string, int) {
-	t.Helper()
-	var sq savedQueue
-	if ok, err := a.db.LoadJSON("queue", &sq); !ok || err != nil {
-		t.Fatalf("no saved queue: ok=%v err=%v", ok, err)
-	}
-	ids := make([]string, len(sq.Items))
-	for i, it := range sq.Items {
-		ids[i] = it.ID
-	}
-	return ids, sq.Pos
+// queueOf reads the queue and the current position.
+func queueOf(a *app) (ids []string, pos int) {
+	a.inspect(func(m *Model) {
+		for _, it := range m.queue {
+			ids = append(ids, it.ID)
+		}
+		pos = m.qpos
+	})
+	return ids, pos
 }
 
 func equal(a, b []string) bool {
@@ -64,9 +61,6 @@ func TestPreviousRestartsWhenPastThreshold(t *testing.T) {
 		t.Fatalf("loads = %+v, want B restarted from 0", ld)
 	}
 	a.quit()
-	if got := a.track("b"); got.Pos != 0 {
-		t.Fatalf("b position = %v, want the saved position cleared", got.Pos)
-	}
 }
 
 func TestPreviousAtQueueHeadRestarts(t *testing.T) {
@@ -91,21 +85,6 @@ func TestPreviousWithNothingPlaying(t *testing.T) {
 	a.quit()
 }
 
-func TestPreviousResumesEarlierPartialTrack(t *testing.T) {
-	db := newDB(t)
-	a := start(t, defaultSource(), db)
-	playFirst(a)
-	a.pl.setStatus(player.Status{Pos: 200, Duration: 600, Speed: 1})
-	a.press("n") // saves A at 200
-	a.waitFor("playing: Episode B")
-	a.press("b")
-	a.waitFor("playing: Episode A")
-	if ld := a.pl.loaded(); ld[2].url != "https://yt/a" || ld[2].start != 198 {
-		t.Fatalf("loads = %+v, want A resumed at 198", ld)
-	}
-	a.quit()
-}
-
 // openQueue plays A (queueing B, C) and switches to the queue view.
 func openQueue(a *app) {
 	playFirst(a)
@@ -119,7 +98,7 @@ func TestReorderCurrentItemKeepsPlaying(t *testing.T) {
 	a.press("J") // move A (current) down: B, A, C
 	a.press("J") // and again:            B, C, A
 	a.quit()
-	ids, pos := savedQueueOf(t, a)
+	ids, pos := queueOf(a)
 	if !equal(ids, []string{"b", "c", "a"}) || pos != 2 {
 		t.Fatalf("queue = %v pos = %d, want [b c a] pos 2 (still pointing at A)", ids, pos)
 	}
@@ -135,7 +114,7 @@ func TestReorderOtherItemAdjustsCurrentMarker(t *testing.T) {
 	a.press("K")            // A, C, B
 	a.press("K")            // swaps with current A: C, A, B
 	a.quit()
-	ids, pos := savedQueueOf(t, a)
+	ids, pos := queueOf(a)
 	if !equal(ids, []string{"c", "a", "b"}) || pos != 1 {
 		t.Fatalf("queue = %v pos = %d, want [c a b] pos 1 (A still current)", ids, pos)
 	}
@@ -159,7 +138,7 @@ func TestReorderStopsAtEnds(t *testing.T) {
 	a.press("K")                      // first item can't go up
 	a.press("down", "down", "J", "J") // last item can't go down
 	a.quit()
-	ids, pos := savedQueueOf(t, a)
+	ids, pos := queueOf(a)
 	if !equal(ids, []string{"a", "b", "c"}) || pos != 0 {
 		t.Fatalf("queue = %v pos = %d, want unchanged", ids, pos)
 	}
@@ -170,7 +149,7 @@ func TestReorderIgnoredOutsideQueueView(t *testing.T) {
 	playFirst(a)
 	a.press("J", "K") // browsing the playlist: must not touch the queue
 	a.quit()
-	ids, _ := savedQueueOf(t, a)
+	ids, _ := queueOf(a)
 	if !equal(ids, []string{"a", "b", "c"}) {
 		t.Fatalf("queue = %v", ids)
 	}

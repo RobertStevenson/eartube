@@ -2,8 +2,8 @@
 
 An audio-only YouTube player for the terminal. It treats YouTube like a
 podcast app: browse your playlists or search, queue things up, and listen
-without ever loading the video. Position and played state are remembered, so
-you can pick up where you left off.
+without ever loading the video. Played videos are marked, and every video starts
+from the beginning.
 
 It is built for the kind of video where the picture adds nothing, such as
 talks, interviews, lectures, and single-host commentary.
@@ -12,8 +12,7 @@ talks, interviews, lectures, and single-host commentary.
   Liked videos (read-only; eartube never changes your account)
 - What is new from the channels you subscribe to: the latest 50 videos,
   refreshed whenever you look
-- Queue with auto-advance; the queue survives restarts
-- Resume where you left off, with played / unplayed tracking
+- Queue with auto-advance, and played / unplayed tracking
 - Optional offline downloads (off by default, manual only), with a size cap
 - Remembers every video in the playlists you choose (title, channel, description,
   upload date, tags and a thumbnail), so when one is made private or deleted you
@@ -95,7 +94,7 @@ line of the screen shows just the few keys you need most.
 | `i`       | Saved details of the selected video: description, upload date, tags, and more, even after YouTube removed it |
 | `s`       | In your playlists: start saving the selected playlist's video details, or stop |
 | `I`       | Re-read the playlists you save: details of new videos, and which have been removed |
-| `space`   | Pause / resume (also resumes a restored queue)      |
+| `space`   | Pause / resume                                      |
 | `←` / `→` | Seek -10s / +10s                                    |
 | `[` / `]` | Slower / faster by 0.25x                            |
 | `/`       | Search (`enter` to run, `esc` to cancel)            |
@@ -104,7 +103,7 @@ line of the screen shows just the few keys you need most.
 | `r`       | Refresh the subscriptions list you are looking at   |
 | `?`       | Show every key (this table, inside the app)         |
 | `c`       | Settings: see every setting and where it came from; `e` edits the config file |
-| `q`       | Quit (saves position and queue)                     |
+| `q`       | Quit                                                |
 
 Video and playlist titles are shown in plain ASCII: emoji and other symbols are
 removed, accented letters lose their accents, and a title with nothing left
@@ -140,8 +139,7 @@ page up/down).
     auto-advance and `n` are instant;
   - the **video under the cursor**, once the cursor has rested on it for 300ms,
     so pressing `enter` is usually instant too. Scrolling past rows does not
-    trigger lookups;
-  - the **current track of a restored queue**, at launch, so `space` is instant.
+    trigger lookups.
 
   Videos that need a sign-in cannot be looked ahead without cookies, so they
   load the normal way. Resolved streams are used once and trusted for an hour.
@@ -151,10 +149,10 @@ page up/down).
   [Offline downloads](#offline-downloads)). Nothing is ever downloaded
   automatically.
 - **State** is kept in SQLite at `~/.local/share/eartube/eartube.db`
-  (`$XDG_DATA_HOME/eartube/` if set): resume positions, played flags, the
-  queue, and the [saved video details](#saved-video-details). Positions save about every 5 seconds, when you change track, and on
-  quit. A track that finishes, or that you leave within 15 seconds of the end,
-  is marked played. Played tracks do not resume.
+  (`$XDG_DATA_HOME/eartube/` if set): played flags and the
+  [saved video details](#saved-video-details). A track that finishes, or that
+  you leave within 15 seconds of the end, is marked played. Nothing is resumed:
+  the queue is not kept between runs, and videos start from the beginning.
 
 ## Configuration
 
@@ -361,9 +359,6 @@ identified: all that is known is its link and the playlists it is in.
   playlists will fail.
 - yt-dlp's playlist and cookie handling is unofficial and can break when
   YouTube changes; the usual fix is `yt-dlp -U` (or your package manager).
-- A track you have marked played will not resume, even if you listen to part
-  of it again. Press `m` to unmark it.
-
 ## Layout
 
 ```

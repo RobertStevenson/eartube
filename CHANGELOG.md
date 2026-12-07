@@ -9,6 +9,10 @@ Timings are from the author's own machine and connection, so yours will vary.
 
 A simpler screen for listening: a short home menu, a player panel, and media keys.
 
+### Removed
+
+- **Resuming.** eartube no longer restores your last queue at startup or resumes a part-played video: every video starts from the beginning. Played marks are kept.
+
 ### Fixed
 
 - **Choosing another video while paused now plays it.** It used to load and stay paused.

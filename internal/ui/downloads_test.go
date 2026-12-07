@@ -178,19 +178,6 @@ func TestDownloadedTrackIsNotResolved(t *testing.T) {
 	a.quit()
 }
 
-func TestDownloadedTrackStillResumes(t *testing.T) {
-	db := newDB(t)
-	f := newFakeDownloader(t)
-	f.addExisting(t, db, "a", 100, time.Now())
-	db.SavePos("a", 120)
-	a := startWith(t, defaultSource(), db, dlOptions(f))
-	playFirst(a)
-	if first := a.pl.loaded()[0]; first.file == "" || first.start != 118 {
-		t.Fatalf("first load = %+v, want the file, resuming at 118", first)
-	}
-	a.quit()
-}
-
 func TestPlayingADownloadMarksItRecentlyUsed(t *testing.T) {
 	db := newDB(t)
 	f := newFakeDownloader(t)
